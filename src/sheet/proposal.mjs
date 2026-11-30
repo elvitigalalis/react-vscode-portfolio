@@ -2,6 +2,7 @@
 // read_planner shows Claude, the checks a submitted proposal must pass before apply_proposal
 // writes it, and the lines the brief adds for it. Kept free of the network and of Node APIs so
 // node --test covers it; the planner-mcp and telegram Edge Functions import it.
+import { dayContainers } from "./containers.mjs";
 import { localNow, zonedIso, minutesOn, planningDay, atRisk, isDropped, addDays, formatClock, blockMinutes, plural, proposedOn } from "./logic.mjs";
 import { freeFood } from "./campus.mjs";
 import { weatherHours } from "./sources.mjs";
@@ -153,6 +154,8 @@ function replyStateOf(rows, timeZone, now) {
 //   sleepDays  Oura: the sleep_days rows ({ day, readiness, sleep_s })
 //   sleepTimes Wind-down: the sleep_times rows ({ day, start_offset, end_offset })
 //   restPeriods Rest Mode: the rest_periods rows ({ start_day, end_day })
+//   containers Trident: the containers rows (the ideal week); planSnapshot keeps plan_day's
+//   quests     Trident: plan_day's quests rows ({ day, area, task_id })
 // The task list is plan_day's undone tasks, then every undone task at risk on plan_day, then
 // undone course tasks due within 7 days, each once and in row order within its group.
 export function planSnapshot(rows, now) {
@@ -166,7 +169,10 @@ export function planSnapshot(rows, now) {
   const risky = (t) => atRisk(t, rows.blocks, day, tz, hz.get(t.id)?.row);
   // A dropped task (logic.mjs, isDropped) is out of play: not at risk, not due, not on the horizon.
   const undone = rows.tasks.filter((t) => !t.done && !isDropped(t));
+  // Trident: a quest's task is in the list whatever its day, and says its area.
+  const questOf = new Map(list(rows.quests).map((q) => [q.task_id, q.area]));
   const groups = [
+    undone.filter((t) => questOf.has(t.id)),
     undone.filter((t) => t.day === day),
     undone.filter(risky),
     undone.filter((t) => t.source && t.due && t.due <= addDays(day, COURSE_AHEAD)),
@@ -185,6 +191,7 @@ export function planSnapshot(rows, now) {
     ...(hz.has(t.id) ? { horizon: hz.get(t.id).out } : {}),
     ...(mailAdmin(t) || pacedMinutes(t, pace) <= LIGHT_MAX ? { light: true } : {}),
     ...(mailAdmin(t) ? { mail_admin: true } : {}),
+    ...(questOf.has(t.id) ? { quest: questOf.get(t.id) } : {}),
   })).sort((a, b) => stateRank(a) - stateRank(b));
   // The day's line, else when wind-down starts (bedtime.mjs, shutdownFor).
   const shutdown = shutdownFor(day, { line, settings, sleep: rows.sleep, sleepTimes: rows.sleepTimes, tz });
@@ -246,6 +253,8 @@ export function planSnapshot(rows, now) {
     // v5 H1.
     // Rest Mode: firm habits only while it is on.
     habits: dayHabits(rows.habits, day).filter((h) => !rest?.firm_only || h.defence === "firm"),
+    // Trident: plan_day's containers, [{ name, from, to, kind }], which tasks fill by kind.
+    containers: dayContainers(rows.containers, day).map(({ id: _id, ...c }) => c),
   };
 }
 
