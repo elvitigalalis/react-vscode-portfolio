@@ -56,6 +56,7 @@ import "../../styles/plan-shell.css";
       <button type="button" data-act="plan" data-plan-menu><svg class="sheet-icon" aria-hidden="true"><use href="#i-sparkles"></use></svg>Plan today <kbd>P</kbd></button>
       <hr class="sheet-menu-sep" data-phone-sep>
       <a href="/plan/gym/"><svg class="sheet-icon" aria-hidden="true"><use href="#i-dumbbell"></use></svg>Gym</a>
+      <button type="button" data-act="year"><svg class="sheet-icon" aria-hidden="true"><use href="#i-calendar"></use></svg>Year</button>
       <button type="button" data-act="calendars"><svg class="sheet-icon" aria-hidden="true"><use href="#i-calendar"></use></svg>Calendars</button>
       <button type="button" data-act="settings"><svg class="sheet-icon" aria-hidden="true"><use href="#i-settings"></use></svg>Settings <kbd>S</kbd></button>
       <button type="button" data-act="help"><svg class="sheet-icon" aria-hidden="true"><use href="#i-help"></use></svg>Help <kbd>?</kbd></button>
@@ -217,6 +218,22 @@ import "../../styles/plan-shell.css";
       </section>
       <p class="small">From your Oura ring. Only you see these.</p>
       <p class="sheet-dialog-end sheet-dialog-foot"><button type="button" class="sheet-btn" data-act="close-oura-day">Close</button></p>
+    </dialog>
+    <!-- Year at a glance (docs/sheet-trident.md): src/sheet/year-view.mjs fills it. -->
+    <dialog class="sheet-dialog sheet-year" data-year aria-labelledby="sheet-year-title">
+      <header class="sheet-dialog-head"><h2 tabindex="-1" autofocus id="sheet-year-title">Year at a glance</h2><form method="dialog"><button type="submit" class="sheet-btn sheet-icon-btn" aria-label="Close"><svg class="sheet-icon" aria-hidden="true"><use href="#i-x"></use></svg></button></form></header>
+      <p class="small">The next 12 months: your trips and breaks, due dates and the academic calendar. Hover a day for all of it.</p>
+      <div class="sheet-year-scroll" data-year-grid tabindex="0" aria-label="The next 12 months, scrolls sideways"></div>
+      <section aria-labelledby="sheet-year-marks-title">
+        <h3 id="sheet-year-marks-title" class="sheet-oura-h">Marks</h3>
+        <ul class="sheet-mail" data-year-marks></ul>
+        <form class="sheet-habit-form" data-year-form>
+          <label>Label <input name="label" type="text" maxlength="60" required autocomplete="off" placeholder="Home for winter break"></label>
+          <label>From <input name="from_day" type="date" required></label>
+          <label>To <input name="to_day" type="date"></label>
+          <p class="sheet-dialog-end"><span class="small" role="status" data-year-note></span> <button type="submit" class="sheet-btn primary">Add mark</button></p>
+        </form>
+      </section>
     </dialog>
     <dialog class="sheet-dialog sheet-settings" data-settings aria-labelledby="sheet-settings-title">
       <header class="sheet-dialog-head"><h2 tabindex="-1" autofocus id="sheet-settings-title">Settings</h2><form method="dialog"><button type="submit" class="sheet-btn sheet-icon-btn" aria-label="Close"><svg class="sheet-icon" aria-hidden="true"><use href="#i-x"></use></svg></button></form></header>

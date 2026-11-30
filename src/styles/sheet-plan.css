@@ -254,3 +254,19 @@ body.sheet-dragging { user-select: none; cursor: grabbing; }
 
 /* The sections under the week (Habits, Projects, Someday, the Log) come with their scripts:
    plan-sections.css, plan-habits.css. */
+
+/* Year at a glance (docs/sheet-trident.md): 12 month columns, days down, scrolling sideways on a
+   narrow screen. Weekends shaded, a mark (trip, break) tinted violet, today outlined. */
+.sheet-year { width: min(72rem, calc(100vw - 2rem)); }
+.sheet-year-scroll { overflow-x: auto; margin: 0.5rem 0 1rem; }
+.sheet-year-grid { display: grid; grid-template-columns: repeat(12, minmax(5.5rem, 1fr)); gap: 2px; min-width: 66rem; }
+.sheet-year-mh { margin: 0 0 2px; font-size: 12px; font-weight: 600; text-align: center; color: var(--text-2); }
+.sheet-year-days { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.sheet-year-day { display: flex; gap: 0.25rem; align-items: baseline; min-height: 1.15rem; padding: 0 0.2rem; font-size: 11px; line-height: 1.15rem; border-radius: 2px; overflow: hidden; white-space: nowrap; color: var(--text-2); cursor: default; }
+.sheet-year-day.is-weekend { background: var(--surface-2); }
+.sheet-year-day.is-marked { background: var(--ev-violet-bg); color: var(--ev-violet-text); }
+.sheet-year-day.is-past { opacity: 0.55; }
+.sheet-year-day.is-today { outline: 1.5px solid var(--accent); outline-offset: -1.5px; }
+.sheet-year-n { flex: none; width: 1.1rem; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-3); }
+.sheet-year-what { overflow: hidden; text-overflow: ellipsis; }
+.sheet-year-day.has-items:not(.is-marked) .sheet-year-what { color: var(--ev-red-text); }

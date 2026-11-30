@@ -1547,6 +1547,7 @@ function wire() {
       if (act === "settings") return openSettings(e.target.closest("[data-act]").dataset.section ?? null);
       if (act === "oura-day") return import("./oura-popover.mjs").then((m) => m.openOuraDay(root, e.target.closest("[data-act]").dataset.day), failed);
       if (act === "close-oura-day") return $("[data-oura-day]").close();
+      if (act === "year") return import("./year-view.mjs").then((m) => m.openYear(root), failed);
       if (act === "oura-week") { $("[data-settings]").close(); return import("./oura-popover.mjs").then((m) => m.openOuraDay(root, state.today), failed); }
       if (act === "save-interests") return saveInterests();
       if (act === "save-cap") return saveCap();

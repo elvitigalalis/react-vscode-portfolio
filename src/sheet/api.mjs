@@ -251,6 +251,8 @@ export const deleteQuest = (day, area) => rest(`quests?day=eq.${day}&area=eq.${a
 export const listYearMarks = (from, to) => rest(`year_marks?select=id,from_day,to_day,label&to_day=gte.${from}&from_day=lte.${to}&order=from_day`);
 export const insertYearMark = async (m) => one(await rest("year_marks", { method: "POST", body: m, prefer: "return=representation" }));
 export const deleteYearMark = (id) => rest(`year_marks?id=eq.${id}`, { method: "DELETE" });
+export const listDueTasks = (from, to) => rest(`tasks?select=id,title,due,done,public&due=gte.${from}&due=lte.${to}`);
+export const listAcademic = (from, to) => rest(`academic_days?select=day,entries&day=gte.${from}&day=lte.${to}`);
 // Habits as rates (docs/sheet-habits.md): the days each habit was ticked, from `from` on.
 export const listHabitDone = (from) => rest(`habit_done?select=habit_id,day&day=gte.${from}`);
 export const markHabitDone = (habitId, day) => rest("habit_done?on_conflict=habit_id,day", { method: "POST", body: { habit_id: habitId, day }, prefer: "resolution=ignore-duplicates,return=minimal" });
