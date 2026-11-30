@@ -346,6 +346,22 @@ import "../../styles/plan-shell.css";
           </form>
         </section>
 
+      <!-- Ideal week (docs/sheet-trident.md): src/sheet/container-settings.mjs fills and saves it. -->
+        <section class="sheet-settings-part" aria-labelledby="sheet-containers-title">
+          <h3 id="sheet-containers-title">Ideal week</h3>
+          <p class="small">Containers of time, like deep work Tue–Fri 9–12. Claude fills them with tasks, and they go on your calendar for the week ahead.</p>
+          <details class="sheet-settings-more"><summary>More</summary><p class="small">Claude puts hard tasks in deep containers and light ones (mail, admin, 30 minutes or less) in light ones, before using other free time. A container is not busy time: a class or a firm habit inside it still wins. For each of the next 7 days, the "Time blocks" calendar shows every container, titled with the tasks planned that day; today's goes once today's own blocks are in.</p></details>
+          <ul class="sheet-mail" data-containers></ul>
+          <form class="sheet-habit-form" data-container-form>
+            <label>Name <input name="name" type="text" maxlength="40" required autocomplete="off" placeholder="Deep work"></label>
+            <fieldset><legend>Days</legend> <label><input type="checkbox" name="days[]" value="1"> Mon</label> <label><input type="checkbox" name="days[]" value="2"> Tue</label> <label><input type="checkbox" name="days[]" value="3"> Wed</label> <label><input type="checkbox" name="days[]" value="4"> Thu</label> <label><input type="checkbox" name="days[]" value="5"> Fri</label> <label><input type="checkbox" name="days[]" value="6"> Sat</label> <label><input type="checkbox" name="days[]" value="7"> Sun</label></fieldset>
+            <label>From <input name="starts" type="time" value="09:00" required></label>
+            <label>To <input name="ends" type="time" value="12:00" required></label>
+            <label>Kind <select name="kind"><option value="deep">Deep work</option><option value="light">Light work</option></select></label>
+            <p class="sheet-dialog-end"><span class="small" role="status" data-container-note></span> <button type="submit" class="sheet-btn primary">Add container</button></p>
+          </form>
+        </section>
+
       <!-- Enrollment time (docs/sheet-v5.md, "/plan"): src/sheet/enrollment-settings.mjs fills and saves it. -->
         <section class="sheet-settings-part" aria-labelledby="sheet-enroll-title">
           <h3 id="sheet-enroll-title">Enrollment</h3>
@@ -559,7 +575,7 @@ import "../../styles/plan-shell.css";
   const setupOverlays = () => import("../../sheet/overlays.mjs").catch(console.error);
   // Settings' sections load the first time Settings opens (planner.mjs, openSettings), or at once
   // when Google sends him back from connecting mail or the calendar.
-  const settings = () => import("../../sheet/settings.mjs").then((m) => [m.setupMailSettings, m.setupCalendarSettings, m.setupPaceSettings, m.setupEnrollmentSettings, m.setupReplanSettings, m.setupTriageSettings, m.setupHabitSettings, m.setupOuraSettings, m.setupHevySettings, m.setupBedtimeSettings, m.setupSettingsSections]);
+  const settings = () => import("../../sheet/settings.mjs").then((m) => [m.setupMailSettings, m.setupCalendarSettings, m.setupPaceSettings, m.setupEnrollmentSettings, m.setupReplanSettings, m.setupTriageSettings, m.setupHabitSettings, m.setupContainerSettings, m.setupOuraSettings, m.setupHevySettings, m.setupBedtimeSettings, m.setupSettingsSections]);
   // The light/dark/system switch works signed out too, so it starts before the planner.
   setupTheme();
   // Focus mode (docs/sheet-focus.md): its hooks go on before the planner starts.

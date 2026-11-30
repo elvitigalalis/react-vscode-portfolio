@@ -5,7 +5,7 @@ import { formatClock, formatMinutes } from "./logic.mjs";
 
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-function dayWords(days) {
+export function dayWords(days) {
   const d = [...new Set(days)].sort((a, b) => a - b);
   if (d.length === 7) return "every day";
   if (d.join() === "1,2,3,4,5") return "weekdays";

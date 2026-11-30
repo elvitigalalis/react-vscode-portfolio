@@ -12,6 +12,7 @@ export { setupEnrollmentSettings } from "./enrollment-settings.mjs";
 export { setupReplanSettings } from "./replan-settings.mjs";
 export { setupTriageSettings } from "./triage-settings.mjs";
 export { setupHabitSettings } from "./habit-settings.mjs";
+export { setupContainerSettings } from "./container-settings.mjs";
 export { setupOuraSettings } from "./oura-settings.mjs";
 export { setupHevySettings } from "./hevy-settings.mjs";
 export { setupBedtimeSettings } from "./bedtime-settings.mjs";
