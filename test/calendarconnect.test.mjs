@@ -52,6 +52,12 @@ test("busy-sync checks the cron secret, reads the token by rpc, and writes in on
   assert.match(syncFn, /not connected/);
 });
 
+test("busy-sync mirrors blocks to Time blocks with mirrorSteps, claiming each event only once", () => {
+  assert.match(syncFn, /mirrorSteps\(/);
+  assert.match(syncFn, /gcal_id=is\.null`, \{\s*method: "PATCH"/);
+  assert.match(syncFn, /feedFailed\(MIRROR, e, fetched_at, \[token\]\)/);
+});
+
 // --- /plan Settings, Calendar (src/sheet/calendar-settings.mjs) -------------------------------
 
 const calSettings = readFileSync(new URL("../src/sheet/calendar-settings.mjs", import.meta.url), "utf8");

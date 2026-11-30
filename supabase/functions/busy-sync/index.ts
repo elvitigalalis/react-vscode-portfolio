@@ -1,4 +1,5 @@
-// The busy-sync Edge Function (docs/sheet-v5.md, "Edge Functions"): saves Lisul's busy times
+// The busy-sync Edge Function (docs/sheet-v5.md, "Edge Functions"): mirrors approved blocks to
+// the "Time blocks" calendar (mirror, below) and saves Lisul's busy times
 // from Google's free/busy data every 10 minutes (supabase/schema.sql, "sheet-busy"), whether or
 // not /plan is open. It refreshes the calendar grant's token, posts freeBusyRequest to
 // freebusy.query, and in one call (busy_sync_save) replaces the calendar busy rows from now to
@@ -23,10 +24,13 @@ import { busyChange, freeBusyRequest, freeBusyRows } from "../../../src/sheet/fr
 import { localNow } from "../../../src/sheet/logic.mjs";
 import { db, env, feedFailed, saveFeedState, secretMatches } from "../_shared/server.ts";
 import { googleToken, refusedWhy } from "../_shared/google.ts";
+import { goneAlready, mirrorSteps } from "../../../src/sheet/block-mirror.mjs";
 
 const CRON_SECRET = env("SHEET_CRON_SECRET");
 const SOURCE = "freebusy";
 const FREEBUSY_URL = "https://www.googleapis.com/calendar/v3/freeBusy";
+const MIRROR = "blocks"; // feed_state row of the block mirror, apart from the busy read's
+const EVENTS_URL = "https://www.googleapis.com/calendar/v3/calendars";
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
@@ -43,7 +47,9 @@ Deno.serve(async (req) => {
       await saveFeedState(SOURCE, { fetched_at, ok: null, error: "not connected", items: null });
       return Response.json({ ok: true, skipped: "not connected" });
     }
-    const out = await sync(refresh, now);
+    const { token, settings, ...out } = await sync(refresh, now);
+    // The block mirror runs on the same grant; its failure is its own feed row, not the busy read's.
+    await mirror(token, settings, now);
     // A calendar Google wouldn't read raises the feed alert, though the rest were saved.
     const error = out.failed ? `${out.failed} calendar${out.failed === 1 ? "" : "s"} couldn't be read` : null;
     await saveFeedState(SOURCE, { fetched_at, ok: !error, error, items: out.items });
@@ -98,5 +104,53 @@ async function sync(refresh: string, now: Date) {
     method: "POST",
     body: JSON.stringify({ from_at: body.timeMin, to_at: body.timeMax, rows, change }),
   });
-  return { items: rows.length, failed: failed.length, change: change?.reason ?? null };
+  return { items: rows.length, failed: failed.length, change: change?.reason ?? null, token: grant.access_token as string, settings };
+}
+
+// The block mirror (src/sheet/block-mirror.mjs): applies gcal_pending, then gives each approved
+// block with no event its event in the "Time blocks" calendar, so the plan is on his calendar
+// whether or not /plan was opened. Until /plan has made that calendar (settings.gcal_calendar_id)
+// there is nowhere to write, and nothing has failed. Events: developers.google.com/workspace/
+// calendar/api/v3/reference/events (insert, patch, delete).
+async function mirror(token: string, settings: Record<string, unknown>, now: Date) {
+  const fetched_at = now.toISOString();
+  const cal = settings.gcal_calendar_id as string | null;
+  if (!cal) {
+    await saveFeedState(MIRROR, { fetched_at, ok: null, error: "no Time blocks calendar yet", items: null });
+    return;
+  }
+  try {
+    const [pending, blocks] = await Promise.all([
+      db("gcal_pending?select=gcal_id,ends_at"),
+      db(`blocks?select=id,task_id,starts_at,ends_at,proposed,gcal_id,tasks(title,public)` +
+        `&proposed=is.false&gcal_id=is.null&task_id=not.is.null&ends_at=gt.${encodeURIComponent(fetched_at)}&order=starts_at`),
+    ]);
+    const base = `${EVENTS_URL}/${encodeURIComponent(cal)}/events`;
+    const google = (path: string, method: string, body?: unknown) => fetch(`${base}${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    let made = 0;
+    for (const step of mirrorSteps({ pending, blocks, now, settings })) {
+      if (step.kind === "create") {
+        const res = await google("", "POST", step.body);
+        if (!res.ok) throw new Error(`events.insert: HTTP ${res.status}`);
+        const { id } = await res.json();
+        // Set only while it has none: /plan may have made one meanwhile, and then ours goes.
+        const claimed = await db(`blocks?id=eq.${step.block_id}&gcal_id=is.null`, {
+          method: "PATCH", body: JSON.stringify({ gcal_id: id }), headers: { Prefer: "return=representation" },
+        });
+        if (claimed.length) made++;
+        else await google(`/${id}`, "DELETE");
+        continue;
+      }
+      const res = await google(`/${encodeURIComponent(step.gcal_id)}`, step.kind === "patch" ? "PATCH" : "DELETE", step.body);
+      if (!res.ok && !goneAlready(res.status)) throw new Error(`events.${step.kind}: HTTP ${res.status}`);
+      await db(`gcal_pending?gcal_id=eq.${encodeURIComponent(step.gcal_id)}`, { method: "DELETE" });
+    }
+    await saveFeedState(MIRROR, { fetched_at, ok: true, error: null, items: made });
+  } catch (e) {
+    await feedFailed(MIRROR, e, fetched_at, [token]);
+  }
 }

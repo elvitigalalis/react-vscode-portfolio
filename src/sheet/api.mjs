@@ -3,6 +3,7 @@
 // from the server's calendar grant (gtoken.mjs, calendar-connect's /token).
 import { SHEET } from "../site.mjs";
 import { blockReminders } from "./logic.mjs";
+import { blockEventBody } from "./block-mirror.mjs";
 import { googleTokens } from "./gtoken.mjs";
 
 export const configured = Boolean(SHEET.supabaseUrl && SHEET.anonKey);
@@ -333,15 +334,10 @@ async function blocksCalendar() {
 }
 
 // A private task's block is titled "Busy" in Google. It has no alerts while Telegram nudges him.
-const eventBody = (title, isPublic, starts_at, ends_at, reminders) => ({
-  summary: isPublic ? title : "Busy",
-  ...eventTimes(starts_at, ends_at),
-  reminders,
-});
-
+// busy-sync makes the same event while the page is closed (block-mirror.mjs).
 export async function createEvent(title, isPublic, starts_at, ends_at) {
   const cal = await blocksCalendar();
-  const body = eventBody(title, isPublic, starts_at, ends_at, blockReminders(await settingsOnce()));
+  const body = blockEventBody(title, isPublic, starts_at, ends_at, await settingsOnce());
   const ev = await google(`calendars/${encodeURIComponent(cal)}/events`, { method: "POST", body });
   return ev.id;
 }
