@@ -81,6 +81,13 @@ body.sheet-dragging { user-select: none; cursor: grabbing; }
 .sheet-chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 
 
+/* The due pill (duePill): a tinted ground by how soon, each hue's text AA on its ground. */
+.sheet-meta.sheet-due { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0 0.35rem; border-radius: var(--radius-sm); font-weight: 500; cursor: help; white-space: nowrap; }
+.sheet-due.is-overdue, .sheet-due.is-today { background: var(--ev-red-bg); color: var(--ev-red-text); }
+.sheet-due.is-soon { background: var(--ev-amber-bg); color: var(--ev-amber-text); }
+.sheet-due.is-week { background: var(--ev-blue-bg); color: var(--ev-blue-text); }
+.sheet-due.is-later { background: var(--ev-gray-bg); color: var(--ev-gray-text); }
+
 /* Due levels (change 7): overdue in red with the word, at risk in amber; both keep the ⚠. */
 .sheet-overdue { color: var(--danger); cursor: help; }
 

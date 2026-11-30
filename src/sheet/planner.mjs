@@ -15,7 +15,7 @@ import { wakeProfile, windowStart, planStart } from "./sleep.mjs";
 import { bedtimeFor, bedtimeMarker, ouraWindow, tonight, shutdownFor } from "./bedtime.mjs";
 import { lightDismiss, menuKeys } from "./dismiss.mjs";
 import { dayRows, taskSpan } from "./event-todos.mjs";
-import { horizonChip, horizonLine } from "./horizon-view.mjs";
+import { duePill, horizonChip, horizonLine } from "./horizon-view.mjs";
 import * as cheer from "./celebrate.mjs";
 import { dayProgress, progressText, weekDone, weekTitle } from "./progress.mjs";
 import { SNAPSHOT_KEY, holdCopy } from "./snapshot-key.mjs";
@@ -536,12 +536,15 @@ function typedChip(input) {
   chip.hidden = !text;
 }
 
-// The due date's look by level: overdue in red with the word, at risk in amber; both carry the
-// warning triangle in place of the flag.
-const DUE = {
-  overdue: { className: " sheet-overdue", title: "Overdue: its due date has passed", tail: " overdue" },
-  risk: { className: " sheet-risk", title: "At risk: no block before it is due", tail: "" },
-};
+// The due date as a pill: "Due Sun · in 6 days", tinted by how soon (duePill). A done task's
+// stays grey with its plain date, since a countdown no longer matters. Overdue and at-risk ones
+// carry the warning triangle, the rest the flag.
+function dueChip(t, level) {
+  if (t.done) return el("span", { className: "sheet-meta sheet-due is-later" }, icon("flag"), ` Due ${dayLabel(t.due).date}`);
+  const p = duePill(t.due, state.today, level === "risk");
+  return el("span", { className: `sheet-meta sheet-due is-${p.level}`, title: p.title },
+    icon(p.level === "overdue" || level === "risk" ? "alert-triangle" : "flag"), ` ${p.text}`);
+}
 
 // A task's details under its title: source, time (when its title doesn't show it), clash,
 // estimate, due date, private and carried over (on a day, while undone), then a timed row's time
@@ -549,7 +552,6 @@ const DUE = {
 function detailsOf(t, clash, level, span, hz) {
   const src = sourceOf(t);
   const carried = t.day && !t.done ? carriedNote(t.rolls) : null;
-  const due = DUE[level];
   const chip = hz && !t.done ? horizonChip(hz) : null;
   const kids = [
     // v5 SRC1: a GitHub or Jira task's icon links to its page (tasks.link is https only).
@@ -557,8 +559,7 @@ function detailsOf(t, clash, level, span, hz) {
     t.at_time && !span ? el("span", { className: "sheet-meta" }, icon("clock"), ` ${formatClock(clock(t.at_time.slice(0, 5)))}`) : null,
     clash ? el("span", { className: "sheet-clash", title: `Clashes with ${clash.title}` }, icon("alert-triangle")) : null,
     t.est_min ? el("span", { className: "sheet-meta", textContent: formatMinutes(t.est_min) }) : null,
-    t.due ? el("span", { className: `sheet-meta${due?.className ?? ""}`, ...(due ? { title: due.title } : {}) },
-      icon(due ? "alert-triangle" : "flag"), ` ${dueText(t.due).replace(/^due /, "")}${due?.tail ?? ""}`) : null,
+    t.due ? dueChip(t, level) : null,
     // Horizon planning: the task's state, in the due date's colours.
     chip ? el("span", { className: `sheet-meta sheet-hz is-${chip.level}`, textContent: chip.text }) : null,
     t.public ? null : el("span", { className: "sheet-priv" }, icon("lock", "Only you see this")),
