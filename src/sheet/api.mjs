@@ -241,6 +241,18 @@ export const listActualsOn = (day) => rest(`actuals?select=day,minutes&day=eq.${
 export const listHabits = () => rest("habits?select=id,name,days,ideal,minutes,flex_min,defence,position,created_at&order=position,created_at");
 export const insertHabit = async (habit) => one(await rest("habits", { method: "POST", body: habit, prefer: "return=representation" }));
 export const deleteHabit = (id) => rest(`habits?id=eq.${id}`, { method: "DELETE" });
+// Trident (docs/sheet-trident.md): the ideal week's containers, the day's quests, year marks.
+export const listContainers = () => rest("containers?select=id,name,days,starts,ends,kind,position&order=position,created_at");
+export const insertContainer = async (c) => one(await rest("containers", { method: "POST", body: c, prefer: "return=representation" }));
+export const deleteContainer = (id) => rest(`containers?id=eq.${id}`, { method: "DELETE" });
+export const listQuests = (from, to) => rest(`quests?select=day,area,task_id&day=gte.${from}&day=lte.${to}`);
+export const insertQuest = (q) => rest("quests", { method: "POST", body: q, prefer: "resolution=merge-duplicates" });
+export const deleteQuest = (day, area) => rest(`quests?day=eq.${day}&area=eq.${area}`, { method: "DELETE" });
+export const listYearMarks = (from, to) => rest(`year_marks?select=id,from_day,to_day,label&to_day=gte.${from}&from_day=lte.${to}&order=from_day`);
+export const insertYearMark = async (m) => one(await rest("year_marks", { method: "POST", body: m, prefer: "return=representation" }));
+export const deleteYearMark = (id) => rest(`year_marks?id=eq.${id}`, { method: "DELETE" });
+export const listDueTasks = (from, to) => rest(`tasks?select=id,title,due,done,public&due=gte.${from}&due=lte.${to}`);
+export const listAcademic = (from, to) => rest(`academic_days?select=day,entries&day=gte.${from}&day=lte.${to}`);
 // Habits as rates (docs/sheet-habits.md): the days each habit was ticked, from `from` on.
 export const listHabitDone = (from) => rest(`habit_done?select=habit_id,day&day=gte.${from}`);
 export const markHabitDone = (habitId, day) => rest("habit_done?on_conflict=habit_id,day", { method: "POST", body: { habit_id: habitId, day }, prefer: "resolution=ignore-duplicates,return=minimal" });

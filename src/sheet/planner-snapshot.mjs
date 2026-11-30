@@ -41,6 +41,12 @@ export async function plannerSnapshot(read, pending, now) {
   const [actuals, past] = await Promise.all([read(p.actuals), read(p.past)]);
   // v5 H1: the habits; planSnapshot keeps plan_day's.
   const habits = await read(habitsQuery());
+  // Trident (docs/sheet-trident.md): the ideal week's containers and plan_day's quests; none
+  // until their schema has run.
+  const [containers, quests] = await Promise.all([
+    optional(read, { table: "containers", select: "id,name,days,starts,ends,kind,position", order: "position" }),
+    optional(read, { table: "quests", select: "day,area,task_id", filters: [["day", "eq", planDay]] }),
+  ]);
   // v5 R1: the replan that started this run, if any, and the changes since the newest revision.
   const changes = await read(replanQueries(now, settings.time_zone, rows[4][0] ?? null, planDay).changes);
   // v5 L1: the triage rules.
@@ -60,7 +66,7 @@ export async function plannerSnapshot(read, pending, now) {
   ]);
   const snap = planSnapshot({
     sleep, sleepDays, sleepTimes, restPeriods,
-    plan_day: planDay, actuals, past, habits, replan, changes, triage, replyState,
+    plan_day: planDay, actuals, past, habits, containers, quests, replan, changes, triage, replyState,
     settings, tasks: rows[0], blocks, busy: rows[1], days: rows[2], campus: rows[3],
     proposal: rows[4][0] ?? null, needsOpen: rows[5], accounts: rows[6], weather,
     academic: academicDay?.entries ?? [], horizon: { alloc, states },

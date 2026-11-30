@@ -56,6 +56,7 @@ import "../../styles/plan-shell.css";
       <button type="button" data-act="plan" data-plan-menu><svg class="sheet-icon" aria-hidden="true"><use href="#i-sparkles"></use></svg>Plan today <kbd>P</kbd></button>
       <hr class="sheet-menu-sep" data-phone-sep>
       <a href="/plan/gym/"><svg class="sheet-icon" aria-hidden="true"><use href="#i-dumbbell"></use></svg>Gym</a>
+      <button type="button" data-act="year"><svg class="sheet-icon" aria-hidden="true"><use href="#i-calendar"></use></svg>Year</button>
       <button type="button" data-act="calendars"><svg class="sheet-icon" aria-hidden="true"><use href="#i-calendar"></use></svg>Calendars</button>
       <button type="button" data-act="settings"><svg class="sheet-icon" aria-hidden="true"><use href="#i-settings"></use></svg>Settings <kbd>S</kbd></button>
       <button type="button" data-act="help"><svg class="sheet-icon" aria-hidden="true"><use href="#i-help"></use></svg>Help <kbd>?</kbd></button>
@@ -181,6 +182,7 @@ import "../../styles/plan-shell.css";
         <dt><svg class="sheet-icon" aria-hidden="true"><use href="#i-lock"></use></svg><span class="visually-hidden">Lock</span></dt><dd>Private: only you see it</dd>
         <dt><svg class="sheet-icon" aria-hidden="true"><use href="#i-flag"></use></svg><span class="visually-hidden">Flag</span></dt><dd>Due date: red today or overdue, amber in 1–2 days, blue this week, grey later</dd>
         <dt><svg class="sheet-icon" aria-hidden="true"><use href="#i-clock"></use></svg><span class="visually-hidden">Clock</span></dt><dd>Fixed time</dd>
+        <dt><svg class="sheet-icon" aria-hidden="true"><use href="#i-star"></use></svg><span class="visually-hidden">Star</span></dt><dd>One of today's three quests: work, health, people</dd>
         <dt><svg class="sheet-icon" aria-hidden="true"><use href="#i-alert-triangle"></use></svg><span class="visually-hidden">Warning sign</span></dt><dd>At risk (amber), overdue (red), or clashes with an event</dd>
         <dt><svg class="sheet-icon" aria-hidden="true"><use href="#i-graduation-cap"></use></svg><span class="visually-hidden">Graduation cap</span></dt><dd>Course task from Brightspace</dd>
         <dt><svg class="sheet-icon" aria-hidden="true"><use href="#i-calendar"></use></svg><span class="visually-hidden">Calendar</span></dt><dd>An event on your calendar, as a to-do</dd>
@@ -216,6 +218,22 @@ import "../../styles/plan-shell.css";
       </section>
       <p class="small">From your Oura ring. Only you see these.</p>
       <p class="sheet-dialog-end sheet-dialog-foot"><button type="button" class="sheet-btn" data-act="close-oura-day">Close</button></p>
+    </dialog>
+    <!-- Year at a glance (docs/sheet-trident.md): src/sheet/year-view.mjs fills it. -->
+    <dialog class="sheet-dialog sheet-year" data-year aria-labelledby="sheet-year-title">
+      <header class="sheet-dialog-head"><h2 tabindex="-1" autofocus id="sheet-year-title">Year at a glance</h2><form method="dialog"><button type="submit" class="sheet-btn sheet-icon-btn" aria-label="Close"><svg class="sheet-icon" aria-hidden="true"><use href="#i-x"></use></svg></button></form></header>
+      <p class="small">The next 12 months: your trips and breaks, due dates and the academic calendar. Hover a day for all of it.</p>
+      <div class="sheet-year-scroll" data-year-grid tabindex="0" aria-label="The next 12 months, scrolls sideways"></div>
+      <section aria-labelledby="sheet-year-marks-title">
+        <h3 id="sheet-year-marks-title" class="sheet-oura-h">Marks</h3>
+        <ul class="sheet-mail" data-year-marks></ul>
+        <form class="sheet-habit-form" data-year-form>
+          <label>Label <input name="label" type="text" maxlength="60" required autocomplete="off" placeholder="Home for winter break"></label>
+          <label>From <input name="from_day" type="date" required></label>
+          <label>To <input name="to_day" type="date"></label>
+          <p class="sheet-dialog-end"><span class="small" role="status" data-year-note></span> <button type="submit" class="sheet-btn primary">Add mark</button></p>
+        </form>
+      </section>
     </dialog>
     <dialog class="sheet-dialog sheet-settings" data-settings aria-labelledby="sheet-settings-title">
       <header class="sheet-dialog-head"><h2 tabindex="-1" autofocus id="sheet-settings-title">Settings</h2><form method="dialog"><button type="submit" class="sheet-btn sheet-icon-btn" aria-label="Close"><svg class="sheet-icon" aria-hidden="true"><use href="#i-x"></use></svg></button></form></header>
@@ -346,6 +364,22 @@ import "../../styles/plan-shell.css";
           </form>
         </section>
 
+      <!-- Ideal week (docs/sheet-trident.md): src/sheet/container-settings.mjs fills and saves it. -->
+        <section class="sheet-settings-part" aria-labelledby="sheet-containers-title">
+          <h3 id="sheet-containers-title">Ideal week</h3>
+          <p class="small">Containers of time, like deep work Tue–Fri 9–12. Claude fills them with tasks, and they go on your calendar for the week ahead.</p>
+          <details class="sheet-settings-more"><summary>More</summary><p class="small">Claude puts hard tasks in deep containers and light ones (mail, admin, 30 minutes or less) in light ones, before using other free time. A container is not busy time: a class or a firm habit inside it still wins. For each of the next 7 days, the "Time blocks" calendar shows every container, titled with the tasks planned that day; today's goes once today's own blocks are in.</p></details>
+          <ul class="sheet-mail" data-containers></ul>
+          <form class="sheet-habit-form" data-container-form>
+            <label>Name <input name="name" type="text" maxlength="40" required autocomplete="off" placeholder="Deep work"></label>
+            <fieldset><legend>Days</legend> <label><input type="checkbox" name="days[]" value="1"> Mon</label> <label><input type="checkbox" name="days[]" value="2"> Tue</label> <label><input type="checkbox" name="days[]" value="3"> Wed</label> <label><input type="checkbox" name="days[]" value="4"> Thu</label> <label><input type="checkbox" name="days[]" value="5"> Fri</label> <label><input type="checkbox" name="days[]" value="6"> Sat</label> <label><input type="checkbox" name="days[]" value="7"> Sun</label></fieldset>
+            <label>From <input name="starts" type="time" value="09:00" required></label>
+            <label>To <input name="ends" type="time" value="12:00" required></label>
+            <label>Kind <select name="kind"><option value="deep">Deep work</option><option value="light">Light work</option></select></label>
+            <p class="sheet-dialog-end"><span class="small" role="status" data-container-note></span> <button type="submit" class="sheet-btn primary">Add container</button></p>
+          </form>
+        </section>
+
       <!-- Enrollment time (docs/sheet-v5.md, "/plan"): src/sheet/enrollment-settings.mjs fills and saves it. -->
         <section class="sheet-settings-part" aria-labelledby="sheet-enroll-title">
           <h3 id="sheet-enroll-title">Enrollment</h3>
@@ -470,6 +504,7 @@ import "../../styles/plan-shell.css";
     <svg class="sheet-sprite" aria-hidden="true" focusable="false">
       <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol>
       <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" /></symbol>
       <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" /></symbol>
       <symbol id="i-alert-triangle" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol>
       <symbol id="i-graduation-cap" viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" /><path d="M22 10v6" /><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" /></symbol>
@@ -559,7 +594,7 @@ import "../../styles/plan-shell.css";
   const setupOverlays = () => import("../../sheet/overlays.mjs").catch(console.error);
   // Settings' sections load the first time Settings opens (planner.mjs, openSettings), or at once
   // when Google sends him back from connecting mail or the calendar.
-  const settings = () => import("../../sheet/settings.mjs").then((m) => [m.setupMailSettings, m.setupCalendarSettings, m.setupPaceSettings, m.setupEnrollmentSettings, m.setupReplanSettings, m.setupTriageSettings, m.setupHabitSettings, m.setupOuraSettings, m.setupHevySettings, m.setupBedtimeSettings, m.setupSettingsSections]);
+  const settings = () => import("../../sheet/settings.mjs").then((m) => [m.setupMailSettings, m.setupCalendarSettings, m.setupPaceSettings, m.setupEnrollmentSettings, m.setupReplanSettings, m.setupTriageSettings, m.setupHabitSettings, m.setupContainerSettings, m.setupOuraSettings, m.setupHevySettings, m.setupBedtimeSettings, m.setupSettingsSections]);
   // The light/dark/system switch works signed out too, so it starts before the planner.
   setupTheme();
   // Focus mode (docs/sheet-focus.md): its hooks go on before the planner starts.

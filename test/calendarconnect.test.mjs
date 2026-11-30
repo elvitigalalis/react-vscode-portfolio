@@ -58,6 +58,13 @@ test("busy-sync mirrors blocks to Time blocks with mirrorSteps, claiming each ev
   assert.match(syncFn, /feedFailed\(MIRROR, e, fetched_at, \[token\]\)/);
 });
 
+test("busy-sync blocks the week ahead with containerSteps, keeping each event's row", () => {
+  assert.match(syncFn, /containerSteps\(/);
+  assert.match(syncFn, /containerEventBody\(step\)/);
+  assert.match(syncFn, /db\("container_events", \{\s*method: "POST"/);
+  assert.match(syncFn, /resolution=ignore-duplicates,return=representation/);
+});
+
 // --- /plan Settings, Calendar (src/sheet/calendar-settings.mjs) -------------------------------
 
 const calSettings = readFileSync(new URL("../src/sheet/calendar-settings.mjs", import.meta.url), "utf8");

@@ -189,6 +189,30 @@ _Avoid_: Calendar day, streak day
 How many of a habit's last seven scheduled days it was done, shown as "5 of last 7 sessions"; never a streak.
 _Avoid_: Streak, score, chain
 
+**Ideal week**:
+Lisul's standing weekly shape: the containers he wants each weekday to have, set in Settings.
+_Avoid_: Template week, default week
+
+**Container**:
+A recurring slot of the ideal week, such as Deep work Tue–Fri 9–12, of kind deep or light. The morning plan fills it with tasks of its kind; it is a preference, never busy time.
+_Avoid_: Time box, focus block, slot
+
+**Container event**:
+A container's Google event on one of the next seven days, at the container's fixed times, titled with the tasks horizon planning has for it that day ("Deep work · HW4, 1 private").
+_Avoid_: Ghost block, tentative block
+
+**Quest**:
+One of a day's three picks, one each for work, health and people: the one thing in that area Lisul means to do that day. The morning plan gives each a block.
+_Avoid_: MIT, top priority, daily goal
+
+**Year view**:
+The year at a glance on /plan: the next twelve months side by side, with due dates, the academic calendar and year marks.
+_Avoid_: Calendar view, annual plan
+
+**Year mark**:
+A labelled stretch of days Lisul puts on the year view, such as a trip or a busy week.
+_Avoid_: Milestone, event
+
 **Morning plan**:
 The proposal Claude makes on its own at 6:07 each morning, delivered with the morning brief for Lisul to approve or skip, or approved at once with Auto-approve on.
 _Avoid_: Auto-plan, daily run, routine

@@ -2479,3 +2479,57 @@ revoke all on chat_turns from anon;
 select cron.schedule('sheet-chat-turns', '23 8 * * *', $job$
   delete from chat_turns where at < now() - interval '30 days'
 $job$);
+
+-- --- Trident: ideal week, daily quests, year at a glance (docs/sheet-trident.md) ----------------
+-- containers: the ideal week's recurring "containers of time" (Deep work Tue–Fri 9–12), which the
+-- morning plan fills with tasks of their kind. Not busy time, never on /now. container_events:
+-- busy-sync's Google event of a container on one of the next 7 days (block-mirror.mjs,
+-- containerSteps), so the week ahead is blocked on his calendar. quests: the day's three
+-- quests, one task per area. year_marks: trips, holidays and the like on the year view.
+-- Owner-only; additive, safe to re-run.
+create table if not exists containers (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 1 and 40),
+  days int[] not null check (days <@ '{1,2,3,4,5,6,7}' and cardinality(days) > 0),  -- ISO, 1 = Monday
+  starts time not null,
+  ends time not null,
+  kind text not null default 'deep' check (kind in ('deep', 'light')),
+  position double precision not null default 0,
+  created_at timestamptz not null default now(),
+  check (ends > starts and ends - starts >= interval '30 minutes')
+);
+-- No foreign key: a removed container's rows stay until busy-sync deletes their Google events.
+create table if not exists container_events (
+  container_id uuid not null,
+  day date not null,
+  gcal_id text not null,
+  summary text not null,
+  primary key (container_id, day)
+);
+create table if not exists quests (
+  day date not null,
+  area text not null check (area in ('work', 'health', 'people')),
+  task_id uuid not null references tasks on delete cascade,
+  primary key (day, area)
+);
+create table if not exists year_marks (
+  id uuid primary key default gen_random_uuid(),
+  from_day date not null,
+  to_day date not null,
+  label text not null check (char_length(label) between 1 and 60),
+  created_at timestamptz not null default now(),
+  check (to_day >= from_day)
+);
+alter table containers enable row level security;
+alter table container_events enable row level security;
+alter table quests enable row level security;
+alter table year_marks enable row level security;
+drop policy if exists owner_all on containers;
+create policy owner_all on containers for all using (is_owner()) with check (is_owner());
+drop policy if exists owner_all on container_events;
+create policy owner_all on container_events for all using (is_owner()) with check (is_owner());
+drop policy if exists owner_all on quests;
+create policy owner_all on quests for all using (is_owner()) with check (is_owner());
+drop policy if exists owner_all on year_marks;
+create policy owner_all on year_marks for all using (is_owner()) with check (is_owner());
+revoke all on containers, container_events, quests, year_marks from anon;
