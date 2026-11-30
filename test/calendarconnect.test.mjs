@@ -61,7 +61,8 @@ test("busy-sync mirrors blocks to Time blocks with mirrorSteps, claiming each ev
 test("busy-sync blocks the week ahead with containerSteps, keeping each event's row", () => {
   assert.match(syncFn, /containerSteps\(/);
   assert.match(syncFn, /containerEventBody\(step\)/);
-  assert.match(syncFn, /db\("container_events", \{ method: "POST"/);
+  assert.match(syncFn, /db\("container_events", \{\s*method: "POST"/);
+  assert.match(syncFn, /resolution=ignore-duplicates,return=representation/);
 });
 
 // --- /plan Settings, Calendar (src/sheet/calendar-settings.mjs) -------------------------------

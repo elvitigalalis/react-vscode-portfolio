@@ -22,6 +22,7 @@
 import { shutdownFor } from "../../../src/sheet/bedtime.mjs";
 import { busyChange, freeBusyRequest, freeBusyRows } from "../../../src/sheet/freebusy.mjs";
 import { addDays, localNow, zonedIso } from "../../../src/sheet/logic.mjs";
+import { mailAdmin } from "../../../src/sheet/proposal.mjs";
 import { db, env, feedFailed, saveFeedState, secretMatches } from "../_shared/server.ts";
 import { googleToken, refusedWhy } from "../_shared/google.ts";
 import { goneAlready, mirrorSteps } from "../../../src/sheet/block-mirror.mjs";
@@ -124,14 +125,14 @@ async function mirrorContainers(google: Google, settings: Record<string, unknown
   if (!containers.length && !existing.length) return 0;
   const last = addDays(today, AHEAD_DAYS);
   const [alloc, todayBlocks] = await Promise.all([
-    db(`horizon_alloc?select=task_id,day,minutes,over_min,tasks(title,public,due,est_min)&day=gt.${today}&day=lte.${last}`),
+    db(`horizon_alloc?select=task_id,day,minutes,over_min,tasks(title,public,due,est_min,tag,source)&day=gt.${today}&day=lte.${last}`),
     db(`blocks?select=id&proposed=is.false&task_id=not.is.null&starts_at=gte.${encodeURIComponent(zonedIso(today, 0, tz))}` +
       `&starts_at=lt.${encodeURIComponent(zonedIso(addDays(today, 1), 0, tz))}&limit=1`),
   ]);
-  type Alloc = { task_id: string; day: string; minutes: number; over_min: number; tasks: { title: string; public: boolean; due: string | null; est_min: number | null } | null };
+  type Alloc = { task_id: string; day: string; minutes: number; over_min: number; tasks: { title: string; public: boolean; due: string | null; est_min: number | null; tag: string | null; source: string | null } | null };
   const rows = (alloc as Alloc[]).filter((a) => a.tasks)
     .sort((a, b) => String(a.tasks!.due).localeCompare(String(b.tasks!.due)) || a.task_id.localeCompare(b.task_id));
-  const tasks = [...new Map(rows.map((a) => [a.task_id, { id: a.task_id, title: a.tasks!.title, public: a.tasks!.public, light: (a.tasks!.est_min ?? 60) <= 30 }])).values()];
+  const tasks = [...new Map(rows.map((a) => [a.task_id, { id: a.task_id, title: a.tasks!.title, public: a.tasks!.public, light: mailAdmin(a.tasks!) || (a.tasks!.est_min ?? 60) <= 30 }])).values()];
   let made = 0;
   for (const step of containerSteps({ containers, alloc: rows, tasks, existing, today, timeZone: tz, todayBlocked: todayBlocks.length > 0 })) {
     const key = `container_id=eq.${step.container_id}&day=eq.${step.day}`;
@@ -139,8 +140,14 @@ async function mirrorContainers(google: Google, settings: Record<string, unknown
       const res = await google("", "POST", containerEventBody(step));
       if (!res.ok) throw new Error(`events.insert: HTTP ${res.status}`);
       const { id } = await res.json();
-      await db("container_events", { method: "POST", body: JSON.stringify({ container_id: step.container_id, day: step.day, gcal_id: id, summary: step.summary }) });
-      made++;
+      // An overlapping run may have made this day's row meanwhile, or the insert may fail: then
+      // ours goes, so no event is left that no row tracks.
+      const kept = await db("container_events", {
+        method: "POST", body: JSON.stringify({ container_id: step.container_id, day: step.day, gcal_id: id, summary: step.summary }),
+        headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
+      }).catch(async (e) => { await google(`/${id}`, "DELETE"); throw e; });
+      if (kept.length) made++;
+      else await google(`/${id}`, "DELETE");
     } else if (step.kind === "retitle") {
       const res = await google(`/${encodeURIComponent(step.gcal_id)}`, "PATCH", { summary: step.summary });
       if (goneAlready(res.status)) await db(`container_events?${key}`, { method: "DELETE" });
