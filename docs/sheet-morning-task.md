@@ -63,8 +63,8 @@ to }, "HH:MM"), tasks, blocks, busy, busy_as_of, interests, campus, proposal, tu
 needs_you_open, accounts, day_rules (workload_cap_min, travel_min, break_after_min,
 break_min, cap_reason, bedtime, wind_down_from, light_until, hard_work_from, hard_work_to,
 hard_work_ends_by, gym_admin_from, gym_admin_to, long_break_after_min, long_break_min,
-meal_after_min, meal_break_min, meal_from, meal_to, mail_admin_batches), habits and
-auto_approve.
+meal_after_min, meal_break_min, meal_from, meal_to, mail_admin_batches), habits, containers
+and auto_approve.
 - shutdown is D's shutdown line: the one Lisul set, or when wind-down starts (by 11:00 pm).
 - window.from follows when Lisul wakes. day_rules.cap_reason, when not null, is "lighter day"
   or "fuller day": the cap and break rule were changed for how he slept, and the numbers in
@@ -84,6 +84,11 @@ auto_approve.
   one line saying so. "approved" is fine: plan around the blocks he approved.
 - habits are Lisul's habits on D's weekday, [{ id, name, ideal: "HH:MM", minutes, flex_min,
   defence }], firm ones first, then flexible. It may be empty.
+- containers are D's slots from Lisul's ideal week, [{ name, from: "HH:MM", to, kind }], kind
+  "deep" or "light". A container is a preference for where work goes, not busy time. It may
+  be empty.
+- A task may have quest: "work", "health" or "people": one of D's three daily quests, the
+  one thing Lisul picked to do in that area today. Quest tasks come first in tasks.
 - A task with a due date may have horizon: { today_min, state, slack_min, short_min,
   finish_day }. The server spreads its work over the days up to its due date; today_min is its
   minutes on D. state is "on_track", "tight" (little or no time to spare) or "wont_fit" (short_min
@@ -294,6 +299,12 @@ Place one block per task in tasks, as { task_id, start: "HH:MM", minutes, first_
   gap that ends before its due date ends; then tasks with at_time, starting exactly at at_time;
   then habits with defence "flexible"; then the rest, in the order given, in the earliest gap
   that fits: by due, earliest first (none last), then by paced_min, shortest first.
+- Quests: every task with quest gets a block on D, placed right after the horizon and deadline
+  tasks above. If one truly can't fit, put it in couldnt_fit (never next_day) and say why.
+- Containers: put tasks inside D's containers when they fit there: hard work (course, GitHub,
+  Jira, long tasks) in deep ones, light and mail_admin tasks in light ones, in the order
+  above. Busy times, approved blocks, firm habits and every rule here still win over a
+  container; a task that fits no container goes in the best free gap as before.
 - first_step: the concrete first action of the block, at most 80 characters, one line, no URL,
   starting with a verb: "open HW4, do Q1", "write the intro paragraph", "reply to Ana first".
   His nudge says it when the block starts. Leave it out when you can't name one.
