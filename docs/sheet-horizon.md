@@ -244,11 +244,16 @@ resulting minutes and states ever reach Claude, never the Oura numbers (ADR 0005
    pass no row and keep the old rule.
 6. **/plan** (`src/sheet/horizon-view.mjs`, small so the page's script stays in budget): a state
    chip in the task's details ("On track", amber "Tight", red "Won't fit · 2h short"), replacing
-   the due date's at-risk look; one quiet line under it, "4h left · today 1h, Fri 1h30 · done Sat,
-   2 days spare" (R11), at most four days then "+2 days", and for won't fit "2h short: move the
+   the due date's at-risk look; one quiet line under it, "4h left · today 1h, Fri 1h30 · finishes
+   Sat, 2 days early" (R11), at most four days then "+2 days", and for won't fit "2h short: move the
    due date, cut the estimate or raise a day's cap" in red (R7); later days' minutes faded in the
    week's stamps row ("OS project 1h30 · Essay 1h"), minutes only. It reads `horizon_alloc` from
    today (with each task's title) and `horizon_state`; with no tables yet it shows nothing new.
+   **Due pill**: every due date shows as `duePill`'s pill, "Due Sun · in 6 days", "Due
+   tomorrow", "Due today" or "Overdue · 2 days", tinted red (today or overdue), amber (1–2 days,
+   or at risk with no state), blue (3–6 days) or grey (later). Hover gives the full date. A bare
+   weekday next to a flag read as anything but a due date, so the word "Due" and the distance
+   are always there.
 7. **Telegram** (nudges.mjs): the brief's "At risk" line lists tight tasks, and a "Won't fit"
    line names each won't-fit task with its hours short and the fixes. After the brief, one
    `horizon` message at the minute a task goes to tight or to won't fit ("OS project won't fit:

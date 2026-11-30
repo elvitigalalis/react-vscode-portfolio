@@ -743,6 +743,14 @@ weather_cache id boolean pk default true check (id), point text not null,
   writes `busyChange`'s row, given today's shutdown line. A refused refresh sets `calendar_account.last_error` and a failed
   `freebusy` feed, which raises the feed alert. The browser save stays, and replaces only
   `source = 'calendar'` rows.
+  **Block mirror (2026-11):** on the same grant it then brings the "Time blocks" calendar in
+  line with `blocks` (`src/sheet/block-mirror.mjs`, `mirrorSteps`): each `gcal_pending` row is
+  applied and cleared (404 or 410 counts as done), then every approved task block with no event
+  that hasn't ended gets one, claimed with `gcal_id=is.null` so /plan's own `createMissed` never
+  doubles it (the loser deletes its event). Before, only an open /plan made those events, so an
+  auto-approved morning plan never reached his calendar on a day he didn't open the page. Its
+  run is the `blocks` feed row ("Time blocks to Calendar"), apart from `freebusy`; with no
+  `settings.gcal_calendar_id` yet it writes nothing.
 - **mail-sync** calls `users.history.list` from `history_id` (a 404 resets it from
   `users.getProfile`), then `messages.get` with `format=metadata` and `metadataHeaders` From, To,
   List-Id, List-Unsubscribe, Auto-Submitted and Precedence, never `full` or `raw`. It skips
