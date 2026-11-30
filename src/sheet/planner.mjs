@@ -964,8 +964,7 @@ export async function load({ scroll = true, quiet = false, sync = null, afterCop
     api.listHorizon(now().day),
     api.listHorizonStates(),
     api.listActualsOn(now().day),
-    // Trident: none until its schema has run.
-    api.listQuests(days[0], days[6]).catch(() => []),
+    api.listQuests(days[0], days[6]),
   ]).catch((e) => { failFirst(e); throw e; });
   if (gen !== loadGen) return;
   const [tasks, blocks, dayList, parked, settings, todos, sleep, sleepTimes, sleepDays, horizon, states, actuals, quests] = read;
@@ -1615,7 +1614,8 @@ function wire() {
       // Trident: the new task becomes the day's quest for its area.
       if (quest && t) {
         const row = { day: where.day, area: quest, task_id: t.id };
-        await api.insertQuest(row);
+        // Unsaved, the task goes too, so Retry adds it once, not twice.
+        await api.insertQuest(row).catch(async (e) => { await api.deleteTask(t.id); forgetTask(t.id); throw e; });
         state.quests = [...state.quests.filter((q) => !(q.day === row.day && q.area === row.area)), row];
       }
       if (also && t) offerUndo(`Logged: ${t.title}`, async () => { await api.deleteTask(t.id); forgetTask(t.id); }, ticket);

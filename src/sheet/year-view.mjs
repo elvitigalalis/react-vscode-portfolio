@@ -13,7 +13,7 @@ let wired = false;
 async function draw() {
   const { from, to } = yearSpan(state.today);
   const [marks, dues, academic] = await Promise.all([
-    api.listYearMarks(from, to).catch(() => []),
+    api.listYearMarks(from, to),
     api.listDueTasks(from, to),
     api.listAcademic(from, to).catch(() => []),
   ]);

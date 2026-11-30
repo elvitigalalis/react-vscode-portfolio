@@ -9,7 +9,7 @@ let root;
 const $ = (sel) => root.querySelector(sel);
 
 async function draw() {
-  const list = await api.listContainers().catch(() => []);
+  const list = await api.listContainers();
   $("[data-containers]").replaceChildren(...(list.length ? list.map((c) => {
     const remove = el("button", { type: "button", className: "sheet-btn ghost", textContent: "Remove", ariaLabel: `Remove ${c.name}` });
     remove.dataset.act = "container-remove";
@@ -42,7 +42,7 @@ async function remove(e) {
 
 export function setupContainerSettings(node) {
   root = node;
-  settingsHooks.push(draw);
+  settingsHooks.push(() => draw().catch(failed));
   $("[data-container-form]").addEventListener("submit", add);
   actHooks["container-remove"] = remove;
 }
