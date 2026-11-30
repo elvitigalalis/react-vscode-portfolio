@@ -16,6 +16,7 @@ import { bedtimeFor, bedtimeMarker, ouraWindow, tonight, shutdownFor } from "./b
 import { lightDismiss, menuKeys } from "./dismiss.mjs";
 import { dayRows, taskSpan } from "./event-todos.mjs";
 import { duePill, horizonChip, horizonLine } from "./horizon-view.mjs";
+import { AREA_NAMES, openAreas, questArea } from "./quests.mjs";
 import * as cheer from "./celebrate.mjs";
 import { dayProgress, progressText, weekDone, weekTitle } from "./progress.mjs";
 import { SNAPSHOT_KEY, holdCopy } from "./snapshot-key.mjs";
@@ -74,6 +75,7 @@ export const state = {
   horizon: [],      // horizon_alloc rows from today on, each with its task's title
   states: new Map(), // horizon_state rows by task id
   actuals: [],      // today's focus minutes (actuals rows: day, minutes), for the progress line
+  quests: [],       // Trident: the week's quests rows ({ day, area, task_id })
   eventsStale: false,
 };
 
@@ -276,7 +278,7 @@ export async function dropBlocks(id) {
 // Tasks typed in whose save is still out: drawn as rows in their day or list (addingRow) until
 // the saved task takes their place. Not in state.tasks, so nothing can act on one before it has an id.
 const adding = [];
-const whereKey = (where) => `add:${where.day ?? where.list}${where.also ? ":also" : ""}`;
+const whereKey = (where) => `add:${where.day ?? where.list}${where.also ? ":also" : ""}${where.quest ? `:quest:${where.quest}` : ""}`;
 const sameWhere = (a, b) => (a.day ?? null) === (b.day ?? null) && (a.day ? true : a.list === b.list);
 
 // `extra` goes into the new row as it is ({ done: true } for Also did…).
@@ -553,12 +555,14 @@ function detailsOf(t, clash, level, span, hz) {
   const src = sourceOf(t);
   const carried = t.day && !t.done ? carriedNote(t.rolls) : null;
   const chip = hz && !t.done ? horizonChip(hz) : null;
+  const quest = questArea(state.quests, t);
   const kids = [
     // v5 SRC1: a GitHub or Jira task's icon links to its page (tasks.link is https only).
     src ? el(t.link ? "a" : "span", { className: "sheet-meta sheet-source", ...(t.link ? { href: t.link, target: "_blank", rel: "noopener" } : {}) }, sourceIcon(src)) : null,
     t.at_time && !span ? el("span", { className: "sheet-meta" }, icon("clock"), ` ${formatClock(clock(t.at_time.slice(0, 5)))}`) : null,
     clash ? el("span", { className: "sheet-clash", title: `Clashes with ${clash.title}` }, icon("alert-triangle")) : null,
     t.est_min ? el("span", { className: "sheet-meta", textContent: formatMinutes(t.est_min) }) : null,
+    quest ? el("span", { className: "sheet-meta sheet-quest", title: `${AREA_NAMES[quest]} quest for the day` }, icon("star"), ` ${AREA_NAMES[quest]} quest`) : null,
     t.due ? dueChip(t, level) : null,
     // Horizon planning: the task's state, in the due date's colours.
     chip ? el("span", { className: `sheet-meta sheet-hz is-${chip.level}`, textContent: chip.text }) : null,
@@ -596,7 +600,7 @@ export function taskRow(t, span = spanOf(t)) {
   const hz = state.states.get(t.id);
   const level = hz ? (t.due && !t.done && t.due < state.today ? "overdue" : null) : dueLevel(t, state.blocks, state.today, SHEET.timeZone);
   const line = hz && !t.done ? horizonLine(hz, state.horizon.filter((a) => a.task_id === t.id), t.due, state.today) : null;
-  title.setAttribute("aria-label", `${when}${t.title}${sourceWords(sourceOf(t))}${t.public ? "" : ", private"}${t.done ? ", done" : ""}${t.due ? `, ${dueText(t.due)}` : ""}${level ? `, ${level === "risk" ? "at risk" : "overdue"}` : ""}${line ? `, ${horizonChip(hz).text}, ${line}` : ""}${clash ? `, clashes with ${clash.title}` : ""}${t.day && !t.done && t.rolls >= 1 ? ", carried over" : ""}${errWords(`task:${t.id}`)}. Edit`);
+  title.setAttribute("aria-label", `${when}${t.title}${sourceWords(sourceOf(t))}${t.public ? "" : ", private"}${questArea(state.quests, t) ? `, ${AREA_NAMES[questArea(state.quests, t)]} quest` : ""}${t.done ? ", done" : ""}${t.due ? `, ${dueText(t.due)}` : ""}${level ? `, ${level === "risk" ? "at risk" : "overdue"}` : ""}${line ? `, ${horizonChip(hz).text}, ${line}` : ""}${clash ? `, clashes with ${clash.title}` : ""}${t.day && !t.done && t.rolls >= 1 ? ", carried over" : ""}${errWords(`task:${t.id}`)}. Edit`);
   li.append(...[
     ...withWhen(null, null, [
       title,
@@ -621,7 +625,7 @@ function addRow(where, label, placeholder = "+ Add a task") {
   return el("li", { className: "sheet-row is-empty is-add" }, input, errNote(whereKey(where)));
 }
 // The box for `where`; on today, Also did… (`also`) is the second box.
-const addBox = (where) => root.querySelector(where.day ? `.sheet-add[data-day="${where.day}"]${where.also ? "[data-also]" : ":not([data-also])"}` : `.sheet-add[data-list="${CSS.escape(where.list ?? "")}"]`);
+const addBox = (where) => root.querySelector(where.day ? `.sheet-add[data-day="${where.day}"]${where.also ? "[data-also]" : where.quest ? `[data-quest="${where.quest}"]` : ":not([data-also]):not([data-quest])"}` : `.sheet-add[data-list="${CSS.escape(where.list ?? "")}"]`);
 
 // A task typed in whose save is still out (adding): its title, muted, until the saved row takes
 // its place. Not a .sheet-task, so no click, key, swipe or drag acts on it.
@@ -630,6 +634,17 @@ const addingIn = (where) => adding.filter((a) => sameWhere(a.where, where)).map(
 
 // Also did… (docs/sheet.md): today's second box, for a win that wasn't planned. Enter logs it as
 // a task already done today, so it counts in the progress line.
+// Trident's daily quests (docs/sheet-trident.md): under today's Add, one box per area still
+// without a quest ("Health quest…"); Enter adds the task to today and makes it that quest.
+function questRows(day) {
+  return openAreas(state.quests, day, new Set(state.tasks.keys())).map((area) => {
+    const input = taskBox({ ariaLabel: `Set today's ${AREA_NAMES[area].toLowerCase()} quest`, placeholder: `${AREA_NAMES[area]} quest…` });
+    input.dataset.day = day;
+    input.dataset.quest = area;
+    return el("li", { className: "sheet-row is-empty is-add is-quest" }, icon("star"), input, errNote(whereKey({ day, quest: area })));
+  });
+}
+
 function alsoRow(day) {
   const input = taskBox({ ariaLabel: "Log something else you did today", placeholder: "Also did…" });
   input.dataset.day = day;
@@ -754,6 +769,7 @@ function dayColumn(day, rows, items) {
   const ul = el("ul", { className: `sheet-rows${blank ? " is-blank" : ""}${items.length ? "" : " is-none"}` }, ...items.map((r) => (r.kind === "task" ? taskRow(r.task, r.start == null ? null : r) : r.kind === "adding" ? addingRow(r) : eventTodoRow(r))),
     blank ? blankRow() : null,
     addRow({ day }, `Add a task to ${weekday} ${date}`),
+    ...(today ? questRows(day) : []),
     today ? alsoRow(day) : null);
   ul.dataset.day = day;
   const marks = [info.planned && "Planned", info.shutdown && "Shut down"].filter(Boolean)
@@ -948,9 +964,11 @@ export async function load({ scroll = true, quiet = false, sync = null, afterCop
     api.listHorizon(now().day),
     api.listHorizonStates(),
     api.listActualsOn(now().day),
+    // Trident: none until its schema has run.
+    api.listQuests(days[0], days[6]).catch(() => []),
   ]).catch((e) => { failFirst(e); throw e; });
   if (gen !== loadGen) return;
-  const [tasks, blocks, dayList, parked, settings, todos, sleep, sleepTimes, sleepDays, horizon, states, actuals] = read;
+  const [tasks, blocks, dayList, parked, settings, todos, sleep, sleepTimes, sleepDays, horizon, states, actuals, quests] = read;
   const json = JSON.stringify([days[0], now().day, read]);
   const same = quiet && json === lastRead;
   lastRead = json;
@@ -961,6 +979,7 @@ export async function load({ scroll = true, quiet = false, sync = null, afterCop
   loadedDay = now().day;
   if (!same) {
     state.actuals = actuals;
+    state.quests = quests;
     state.horizon = horizon;
     state.states = new Map(states.map((h) => [h.task_id, h]));
     state.sleepTimes = sleepTimes;
@@ -1584,12 +1603,20 @@ function wire() {
     const where = input.dataset.day ? { day: input.dataset.day } : { list: input.dataset.list };
     const also = "also" in input.dataset;
     if (also) where.also = true;
+    const quest = input.dataset.quest;
+    if (quest) where.quest = quest;
     // The typed row shows at once (adding), and the box is free for the next task. On failure the
     // row goes, "Not added" shows by the box and the words go back in it if it's still empty;
     // Retry adds it and empties the box again. Also did… logs it already done, with Undo.
     const log = async () => {
       const ticket = undoTicket();
       const t = await addTask(text, where, also ? { done: true } : {});
+      // Trident: the new task becomes the day's quest for its area.
+      if (quest && t) {
+        const row = { day: where.day, area: quest, task_id: t.id };
+        await api.insertQuest(row);
+        state.quests = [...state.quests.filter((q) => !(q.day === row.day && q.area === row.area)), row];
+      }
       if (also && t) offerUndo(`Logged: ${t.title}`, async () => { await api.deleteTask(t.id); forgetTask(t.id); }, ticket);
     };
     const add = async () => { await log(); const box = addBox(where); if (box?.value === text) { box.value = ""; fitBox(box); } };

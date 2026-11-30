@@ -88,6 +88,11 @@ body.sheet-dragging { user-select: none; cursor: grabbing; }
 .sheet-due.is-week { background: var(--ev-blue-bg); color: var(--ev-blue-text); }
 .sheet-due.is-later { background: var(--ev-gray-bg); color: var(--ev-gray-text); }
 
+/* Trident's daily quests: the badge on a quest's task, and today's boxes for the areas still open. */
+.sheet-quest { color: var(--accent-text); font-weight: 500; }
+.sheet-row.is-quest { display: flex; align-items: center; gap: 0.35rem; color: var(--accent-text); }
+.sheet-row.is-quest > .sheet-icon { flex: none; width: 14px; height: 14px; margin-left: 0.25rem; }
+
 /* Due levels (change 7): overdue in red with the word, at risk in amber; both keep the ⚠. */
 .sheet-overdue { color: var(--danger); cursor: help; }
 
