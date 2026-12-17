@@ -2133,6 +2133,10 @@ begin
          count(*) || ' responses, ' || count(*) filter (where status_code between 200 and 299) || ' ok'
   from net._http_response where created > now() - interval '1 hour';
   delete from health_log where at < now() - interval '30 days';
+  -- pg_cron never prunes its own run log: at ~1,700 rows a day it reached 108 MB of a 128 MB
+  -- database by 2026-12-16, sheet_checks() (which scans it) took 2.6 s, and the starved instance
+  -- timed out Auth, so /plan sign-in failed. A week covers sheet_checks' 24 h window.
+  delete from cron.job_run_details where coalesce(end_time, start_time) < now() - interval '7 days';
 end $$;
 revoke execute on function keep_http_outcomes() from public, anon, authenticated;
 select cron.schedule('sheet-keep-http', '55 * * * *', 'select public.keep_http_outcomes()');
